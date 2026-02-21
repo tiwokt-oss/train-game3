@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GEA Locomotive Parts Quiz</title>
+    <style>
+        /* --- สไตล์ทั่วไป --- */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+        }
+        
+        /* --- สไตล์รูปภาพและส่วนคำถาม --- */
+        .image-container {
+            margin-bottom: 20px;
+        }
+        .image-container img, .solution-area img {
+            max-width: 100%;
+            height: auto;
+            border: 2px solid #bdc3c7;
+            border-radius: 5px;
+            transition: transform 0.2s;
+        }
+        .question-box {
+            background-color: #ecf0f1;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .question-text {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #e74c3c;
+            margin: 0;
+        }
+        .progress-text {
+            font-size: 1em;
+            color: #7f8c8d;
+            margin-bottom: 10px;
+        }
+        
+        /* --- สไตล์ปุ่มตัวเลือก --- */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        button.option-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 15px;
+            font-size: 1em;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button.option-btn:hover {
+            background-color: #2980b9;
+        }
+        button.option-btn:disabled {
+            background-color: #95a5a6;
+            cursor: not-allowed;
+            color: #ecf0f1;
+        }
+        .correct { background-color: #2ecc71 !important; color: white !important;}
+        .wrong { background-color: #e74c3c !important; color: white !important;}
+        
+        /* --- สไตล์คะแนนและปุ่มดำเนินการ --- */
+        .score-board {
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-top: 20px;
+            color: #2c3e50;
+        }
+        .action-btn {
+            background-color: #2c3e50;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1.1em;
+            border-radius: 5px;
+            cursor: pointer;
+            display: none;
+            margin: 0 auto;
+            margin-top: 15px;
+        }
+        .action-btn:hover {
+            background-color: #1a252f;
+        }
+        .restart-btn {
+            background-color: #f39c12;
+            margin-top: 20px;
+        }
+        .restart-btn:hover {
+            background-color: #e67e22;
+        }
+        
+        /* --- สไตล์ส่วนแสดงเฉลยตอนจบ --- */
+        .solution-area {
+            display: none; 
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px dashed #bdc3c7;
+            animation: fadeIn 1s ease-in-out;
+        }
+        .solution-area h2 {
+            color: #27ae60;
+        }
+        .solution-area img {
+            border: 3px solid #27ae60;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* --- ระบบขยายรูปภาพ (Zoom Lightbox) --- */
+        .image-zoomable {
+            cursor: zoom-in; 
+        }
+        .image-zoomable:hover {
+            transform: scale(1.02); 
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .modal {
+            display: none; 
+            position: fixed; 
+            z-index: 1000; 
+            padding-top: 50px; 
+            left: 0;
+            top: 0;
+            width: 100%; 
+            height: 100%; 
+            overflow: auto; 
+            background-color: rgba(0,0,0,0.9); 
+        }
+        .modal-content {
+            margin: auto;
+            display: block;
+            width: 95%;
+            max-width: 1000px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(255,255,255,0.2);
+            animation: zoomIn 0.3s ease;
+            cursor: zoom-out;
+        }
+        .close-modal {
+            position: absolute;
+            top: 15px;
+            right: 35px;
+            color: #f1f1f1;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 1001;
+        }
+        .close-modal:hover { color: #e74c3c; }
+        @keyframes zoomIn {
+            from {transform: scale(0.8); opacity: 0;}
+            to {transform: scale(1); opacity: 1;}
+        }
+
+        @media (max-width: 600px) {
+            .options-grid { grid-template-columns: 1fr; }
+            .modal-content { width: 100%; padding-top: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🚂 เกมทายอุปกรณ์รถจักร GEA</h1>
+    
+    <div class="image-container">
+        <img src="GEA_question.jpg" alt="GEA Locomotive Diagram" class="image-zoomable" onclick="openModal(this.src)">
+        <p style="font-size: 0.8em; color: #7f8c8d; margin-top: 5px;">* คลิกที่รูปเพื่อขยาย *</p>
+    </div>
+
+    <div class="question-box">
+        <div class="progress-text" id="progress">ข้อที่ 1 / 26</div>
+        <p class="question-text" id="question">กำลังเตรียมคำถาม...</p>
+    </div>
+
+    <div class="options-grid" id="options">
+        </div>
+
+    <div class="score-board">
+        คะแนนรวม: <span id="score">0</span> / <span id="total">26</span>
+    </div>
+
+    <button class="action-btn" id="next-btn" onclick="generateQuestion()">ข้อต่อไป ➡</button>
+    
+    <div class="solution-area" id="solution-section">
+        <h2>📝 ภาพเฉลย (Answer Key)</h2>
+        <img src="GEA_answer.jpg" alt="ภาพเฉลย GEA" class="image-zoomable" onclick="openModal(this.src)">
+        <p style="font-size: 0.8em; color: #7f8c8d; margin-top: 5px;">* คลิกที่รูปเพื่อขยาย *</p>
+    </div>
+
+    <button class="action-btn restart-btn" id="restart-btn" onclick="initGame()">🔄 เริ่มเล่นใหม่อีกครั้ง</button>
+</div>
+
+<div id="imageModal" class="modal" onclick="closeModal()">
+    <span class="close-modal" onclick="closeModal()">&times;</span>
+    <img class="modal-content" id="zoomedImage">
+</div>
+
+<script>
+    // --- ข้อมูลชิ้นส่วน (อ้างอิงจากตารางในรูป) ---
+    const partsData = [
+        { id: 1, name: "OPERATOR'S CONTROL CONSOLE" },
+        { id: 2, name: "CONTROL DEVICE COMPARTMENT" },
+        { id: 3, name: "RECTIFIERS" },
+        { id: 4, name: "ALTERNATOR" },
+        { id: 5, name: "ENGINE, KTA 50-L" },
+        { id: 6, name: "ENGINE AIR FILTER" },
+        { id: 7, name: "AIR COMPRESSOR, KNORR" },
+        { id: 8, name: "RADIATOR" },
+        { id: 9, name: "EXPANSION TANK" },
+        { id: 10, name: "EQUIPMENT BLOWER" },
+        { id: 11, name: "POWER DEVICE COMPARTMENT" },
+        { id: 12, name: "HOT PLATE" },
+        { id: 13, name: "ENGINE EXHAUST FAN" },
+        { id: 14, name: "RADIATOR FAN (MOTOR DRIVE)" },
+        { id: 15, name: "HEADLIGHTS (UPPER AND LOWER)" },
+        { id: 16, name: "HORN" },
+        { id: 17, name: "MU RECEPTABLE" },
+        { id: 18, name: "MUFFLER" },
+        { id: 19, name: "SAND BOX" },
+        { id: 20, name: "AUXILIARY ALTERNATOR" },
+        { id: 21, name: "TRUCK (BOGIE)" },
+        { id: 22, name: "STARTER CONTACTOR COMPARTMENT" },
+        { id: 23, name: "BATTERY BOX" },
+        { id: 24, name: "AIR RESERVOIR (BETWEEN SILLS)" },
+        { id: 25, name: "FUEL TANK" },
+        { id: 26, name: "AIR BRAKE COMPARTMENT" }
+    ];
+
+    let availableQuestions = [];
+    let currentCorrectPart = null;
+    let score = 0;
+    let questionNumber = 0;
+    const totalQuestions = partsData.length;
+
+    // --- ฟังก์ชันหลักของเกม ---
+
+    // 1. สลับตำแหน่ง Array แบบสุ่ม
+    function shuffleArray(array) {
+        let newArray = [...array];
+        for (let i = newArray.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+        }
+        return newArray;
+    }
+
+    // 2. เริ่มเกมใหม่ (รีเซ็ตค่า)
+    function initGame() {
+        availableQuestions = [...partsData]; 
+        score = 0;
+        questionNumber = 0;
+        
+        document.getElementById('total').innerText = totalQuestions;
+        document.getElementById('score').innerText = score;
+        document.getElementById('restart-btn').style.display = 'none';
+        document.getElementById('solution-section').style.display = 'none';
+        
+        window.scrollTo(0, 0); // เลื่อนกลับบนสุด
+        generateQuestion();
+    }
+
+    // 3. สร้างคำถามใหม่
+    function generateQuestion() {
+        if (availableQuestions.length === 0) {
+            endGame();
+            return;
+        }
+
+        questionNumber++;
+        document.getElementById('next-btn').style.display = 'none';
+        
+        const randomIndex = Math.floor(Math.random() * availableQuestions.length);
+        currentCorrectPart = availableQuestions[randomIndex];
+        
+        availableQuestions.splice(randomIndex, 1); // เอาข้อที่ถามแล้วออก
+        
+        document.getElementById('progress').innerText = `ข้อที่ ${questionNumber} / ${totalQuestions}`;
+        document.getElementById('question').innerText = `หมายเลข ${currentCorrectPart.id} คืออุปกรณ์อะไร?`;
+        
+        let distractors = partsData.filter(p => p.id !== currentCorrectPart.id);
+        distractors = shuffleArray(distractors).slice(0, 3); 
+        
+        let options = shuffleArray([currentCorrectPart, ...distractors]);
+        
+        const optionsContainer = document.getElementById('options');
+        optionsContainer.innerHTML = ''; 
+        
+        options.forEach(option => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = option.name;
+            btn.onclick = () => checkAnswer(btn, option.id === currentCorrectPart.id);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    // 4. ตรวจคำตอบ
+    function checkAnswer(clickedBtn, isCorrect) {
+        const allBtns = document.querySelectorAll('.option-btn');
+        allBtns.forEach(btn => btn.disabled = true); // ล็อกปุ่มทั้งหมด
+
+        if (isCorrect) {
+            clickedBtn.classList.add('correct');
+            score++;
+        } else {
+            clickedBtn.classList.add('wrong');
+            allBtns.forEach(btn => {
+                if (btn.innerText === currentCorrectPart.name) {
+                    btn.classList.add('correct'); // ไฮไลต์ข้อที่ถูก
+                }
+            });
+        }
+
+        document.getElementById('score').innerText = score;
+        
+        const nextBtn = document.getElementById('next-btn');
+        if (availableQuestions.length === 0) {
+            nextBtn.innerText = "ดูสรุปผลคะแนนและเฉลย 🎉";
+        } else {
+            nextBtn.innerText = "ข้อต่อไป ➡";
+        }
+        nextBtn.style.display = 'block';
+    }
+
+    // 5. จบเกมและแสดงเฉลย
+    function endGame() {
+        document.getElementById('progress').innerText = "สิ้นสุดการทดสอบ";
+        document.getElementById('question').innerText = `ยินดีด้วย! คุณทำได้ ${score} จาก ${totalQuestions} คะแนน`;
+        document.getElementById('options').innerHTML = ''; 
+        document.getElementById('next-btn').style.display = 'none';
+        
+        document.getElementById('solution-section').style.display = 'block';
+        document.getElementById('restart-btn').style.display = 'block'; 
+        
+        document.getElementById('solution-section').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // --- ฟังก์ชันสำหรับซูมรูปภาพ ---
+    function openModal(imageSrc) {
+        document.getElementById("imageModal").style.display = "block";
+        document.getElementById("zoomedImage").src = imageSrc;
+    }
+
+    function closeModal() {
+        document.getElementById("imageModal").style.display = "none";
+    }
+
+    // สั่งรันเมื่อเปิดหน้าเว็บ
+    window.onload = initGame;
+</script>
+
+</body>
+</html>
